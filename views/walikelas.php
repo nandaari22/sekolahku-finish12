@@ -169,38 +169,15 @@ foreach ($students as $s) {
           </div>
         </div>
 
-        <!-- Bottom: Filter, Search & Function Buttons -->
+        <!-- Bottom: Filter & Function Buttons -->
         <div class="pt-3.5 border-t border-white/20 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex items-center gap-1 p-1 bg-white/15 border border-white/20 backdrop-blur-sm rounded-xl w-fit">
-              <button type="button" data-status="ALL" onclick="setWkStatusFilter('ALL')" class="wk-status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer bg-white text-teal-800 shadow-sm">
-                Semua (<?= $totalCount ?>)
-              </button>
               <button type="button" data-status="Aktif" onclick="setWkStatusFilter('Aktif')" class="wk-status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer text-white/90 hover:text-white hover:bg-white/15">
                 Aktif (<?= $activeCount ?>)
               </button>
               <button type="button" data-status="Nonaktif" onclick="setWkStatusFilter('Nonaktif')" class="wk-status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer text-white/90 hover:text-white hover:bg-white/15">
                 Nonaktif (<?= $inactiveCount ?>)
-              </button>
-            </div>
-
-            <div class="relative w-full sm:w-64">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-teal-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input
-                id="wk-search"
-                type="text"
-                oninput="filterWkTable()"
-                placeholder="Cari nama, NIP, mapel, atau kelas..."
-                class="w-full pl-8 pr-7 py-1.5 text-xs font-medium text-slate-900 placeholder:text-slate-400 bg-white/95 border border-white/40 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-              >
-              <button
-                id="wk-search-clear"
-                type="button"
-                onclick="clearWkSearch()"
-                aria-label="Hapus pencarian"
-                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
@@ -517,7 +494,7 @@ foreach ($students as $s) {
                   <p class="text-xs text-slate-500 mt-1">
                     <?= $totalCount === 0
                       ? 'Tambahkan wali kelas pertama atau impor dari file Excel untuk mulai mengelola kelas binaan.'
-                      : 'Coba ubah kata kunci pencarian atau filter status untuk melihat data lainnya.' ?>
+                      : 'Pilih filter status lainnya untuk melihat data wali kelas.' ?>
                   </p>
                 </div>
                 <?php if ($totalCount === 0 && $role === 'guru'): ?>
@@ -547,40 +524,23 @@ let wkStatusFilter = 'ALL';
 const WK_TOTAL_COUNT = <?= $totalCount ?>;
 
 function setWkStatusFilter(status) {
-  wkStatusFilter = status;
+  wkStatusFilter = (status !== 'ALL' && wkStatusFilter === status) ? 'ALL' : status;
   document.querySelectorAll('.wk-status-btn').forEach((btn) => {
-    const active = btn.dataset.status === status;
-    btn.className = 'wk-status-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ' +
+    const active = btn.dataset.status === wkStatusFilter;
+    btn.className = 'wk-status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ' +
       (active ? 'bg-white text-teal-800 shadow-sm' : 'text-white/90 hover:text-white hover:bg-white/15');
   });
   filterWkTable();
 }
 
-function clearWkSearch() {
-  const inp = document.getElementById('wk-search');
-  if (inp) {
-    inp.value = '';
-    inp.focus();
-  }
-  filterWkTable();
-}
-
 function resetWkFilters() {
-  const inp = document.getElementById('wk-search');
-  if (inp) inp.value = '';
   setWkStatusFilter('ALL');
 }
 
 function filterWkTable() {
-  const q = (document.getElementById('wk-search')?.value || '').trim().toLowerCase();
-  const clearBtn = document.getElementById('wk-search-clear');
-  if (clearBtn) clearBtn.classList.toggle('hidden', !q);
-
   let visible = 0;
   document.querySelectorAll('#wk-tbody .wk-row').forEach((tr) => {
-    const stOk = wkStatusFilter === 'ALL' || tr.dataset.status === wkStatusFilter;
-    const qOk = !q || (tr.dataset.search || '').includes(q);
-    const show = stOk && qOk;
+    const show = wkStatusFilter === 'ALL' || tr.dataset.status === wkStatusFilter;
     tr.classList.toggle('hidden', !show);
     if (show) visible++;
   });
@@ -591,7 +551,7 @@ function filterWkTable() {
   if (countEl) countEl.textContent = `Menampilkan ${visible} dari ${WK_TOTAL_COUNT} data`;
 
   const resetBtn = document.getElementById('wk-reset-filter-btn');
-  if (resetBtn) resetBtn.classList.toggle('hidden', !q && wkStatusFilter === 'ALL');
+  if (resetBtn) resetBtn.classList.toggle('hidden', wkStatusFilter === 'ALL');
 }
 
 function openTeacherForm(item = null) {

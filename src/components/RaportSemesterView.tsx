@@ -367,6 +367,12 @@ export function RaportSemesterView({
     setDraftSubjectOrder(savedSubjectOrder);
   }, [savedSubjectOrder]);
 
+  useEffect(() => {
+    if (section !== 'input') {
+      setShowColumnSettings(false);
+    }
+  }, [section]);
+
   const lockedClassObj = useMemo(
     () => (initialClassId ? classes.find((c) => c.id === initialClassId) : undefined),
     [classes, initialClassId]
@@ -1958,16 +1964,6 @@ export function RaportSemesterView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {!isReadOnly && (
-                <button
-                  type="button"
-                  onClick={() => setShowColumnSettings((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 rounded-xl backdrop-blur-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Settings2 className="w-3.5 h-3.5" />
-                  Atur Kolom ({expectedSubjectCount})
-                </button>
-              )}
               <button
                 type="button"
                 disabled={displayedSummaries.length === 0}
@@ -2028,16 +2024,6 @@ export function RaportSemesterView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {!isReadOnly && (
-                <button
-                  type="button"
-                  onClick={() => setShowColumnSettings((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 rounded-xl backdrop-blur-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Settings2 className="w-3.5 h-3.5" />
-                  Atur Kolom ({expectedSubjectCount})
-                </button>
-              )}
               <button
                 type="button"
                 disabled={displayedRankedList.length === 0}
@@ -2162,7 +2148,7 @@ export function RaportSemesterView({
           )}
 
           <div className={section === 'rekap' || section === 'peringkat' ? 'hidden' : 'flex flex-wrap items-center gap-2'}>
-            {!isReadOnly && section !== 'peringkat-global' && section !== 'rekap' && section !== 'peringkat' && (
+            {!isReadOnly && section === 'input' && (
               <button
                 type="button"
                 onClick={() => setShowColumnSettings((prev) => !prev)}
@@ -2307,10 +2293,10 @@ export function RaportSemesterView({
         </div>
 
         {/* Panel Pengaturan Urutan Kolom 1-11 & Kolom 12 (PAK) */}
-        {showColumnSettings && !isReadOnly && (
+        {showColumnSettings && !isReadOnly && section === 'input' && (
           <div
             ref={columnSettingsRef}
-            className={`${section === 'rekap' || section === 'peringkat' ? 'mx-4 sm:mx-5 mt-3 ' : ''}bg-white/95 border border-teal-200 rounded-xl p-4 space-y-4 shadow-xs`}
+            className="bg-white/95 border border-teal-200 rounded-xl p-4 space-y-4 shadow-xs"
           >
             {/* Bagian 1: Pengaturan Urutan Kolom 1–11 */}
             <div className="space-y-3">

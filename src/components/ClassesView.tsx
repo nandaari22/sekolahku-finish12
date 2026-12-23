@@ -8,7 +8,6 @@ import {
   Layers,
   Plus,
   School,
-  Search,
   Trash2,
   Users,
   X,
@@ -172,7 +171,6 @@ export function ClassesView({
   const [notice, setNotice] = useState('');
   const [noticeTone, setNoticeTone] = useState<'success' | 'warning'>('success');
   const [showPromoteModal, setShowPromoteModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [gradeFilter, setGradeFilter] = useState('ALL');
 
   const sortedClasses = useMemo(
@@ -194,17 +192,8 @@ export function ClassesView({
   }, [sortedClasses]);
 
   const filteredClasses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return sortedClasses.filter((cls) => {
-      const matchGrade = gradeFilter === 'ALL' || cls.gradeLevel === gradeFilter;
-      const matchSearch =
-        !q ||
-        cls.name.toLowerCase().includes(q) ||
-        cls.gradeLevel.toLowerCase().includes(q) ||
-        cls.academicYear.toLowerCase().includes(q);
-      return matchGrade && matchSearch;
-    });
-  }, [sortedClasses, gradeFilter, searchQuery]);
+    return sortedClasses.filter((cls) => gradeFilter === 'ALL' || cls.gradeLevel === gradeFilter);
+  }, [sortedClasses, gradeFilter]);
 
   const classStats = useMemo(() => {
     const classIdSet = new Set(classes.map((c) => c.id));
@@ -559,27 +548,16 @@ export function ClassesView({
               </div>
             </div>
 
-            {/* Bottom: Filter, Search & Function Buttons */}
+            {/* Bottom: Filter & Function Buttons */}
             <div className="pt-3.5 border-t border-white/20 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 {availableGradeLevels.length > 0 && (
                   <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white/15 border border-white/20 backdrop-blur-sm rounded-xl w-fit">
-                    <button
-                      type="button"
-                      onClick={() => setGradeFilter('ALL')}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
-                        gradeFilter === 'ALL'
-                          ? 'bg-white text-indigo-800 shadow-sm'
-                          : 'text-white/90 hover:text-white hover:bg-white/15'
-                      }`}
-                    >
-                      Semua ({classes.length})
-                    </button>
                     {availableGradeLevels.map((lvl) => (
                       <button
                         key={lvl}
                         type="button"
-                        onClick={() => setGradeFilter(lvl)}
+                        onClick={() => setGradeFilter((prev) => (prev === lvl ? 'ALL' : lvl))}
                         className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                           gradeFilter === lvl
                             ? 'bg-white text-indigo-800 shadow-sm'
@@ -591,27 +569,6 @@ export function ClassesView({
                     ))}
                   </div>
                 )}
-
-                <div className="relative w-full sm:w-60">
-                  <Search className="w-3.5 h-3.5 text-indigo-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nama kelas, tingkat, TA..."
-                    className="w-full pl-8 pr-7 py-1.5 text-xs font-medium text-slate-900 placeholder:text-slate-400 bg-white/95 border border-white/40 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Hapus pencarian"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -940,13 +897,10 @@ export function ClassesView({
               Menampilkan {filteredClasses.length} dari {classes.length} kelas
             </span>
           </div>
-          {(searchQuery || gradeFilter !== 'ALL') && (
+          {gradeFilter !== 'ALL' && (
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setGradeFilter('ALL');
-              }}
+              onClick={() => setGradeFilter('ALL')}
               className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer whitespace-nowrap"
             >
               Reset Filter
@@ -1071,7 +1025,7 @@ export function ClassesView({
                         <p className="text-xs text-slate-500 mt-1">
                           {classes.length === 0
                             ? 'Tambahkan rombongan belajar pertama atau impor dari file Excel untuk memulai.'
-                            : 'Coba ubah kata kunci pencarian atau pilih tingkat kelas lainnya.'}
+                            : 'Pilih tingkat kelas lainnya untuk menampilkan data.'}
                         </p>
                       </div>
                       {classes.length === 0 ? (
@@ -1084,13 +1038,10 @@ export function ClassesView({
                           Tambah Kelas Pertama
                         </button>
                       ) : (
-                        (searchQuery || gradeFilter !== 'ALL') && (
+                        gradeFilter !== 'ALL' && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setSearchQuery('');
-                              setGradeFilter('ALL');
-                            }}
+                            onClick={() => setGradeFilter('ALL')}
                             className="px-4 py-2 text-xs font-semibold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 rounded-xl cursor-pointer whitespace-nowrap"
                           >
                             Tampilkan Semua Kelas

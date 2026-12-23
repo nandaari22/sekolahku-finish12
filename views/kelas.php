@@ -148,14 +148,11 @@ $getClassShortCode = static function (string $name): string {
           </div>
         </div>
 
-        <!-- Bottom: Filter, Search & Function Buttons -->
+        <!-- Bottom: Filter & Function Buttons -->
         <div class="pt-3.5 border-t border-white/20 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
             <?php if (count($availableGradeLevels) > 0): ?>
               <div class="inline-flex flex-wrap items-center gap-1 p-1 bg-white/15 border border-white/20 backdrop-blur-sm rounded-xl w-fit">
-                <button type="button" data-grade="ALL" onclick="setClsGradeFilter('ALL')" class="cls-grade-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer bg-white text-indigo-800 shadow-sm">
-                  Semua (<?= $totalClasses ?>)
-                </button>
                 <?php foreach ($availableGradeLevels as $lvl): ?>
                   <button type="button" data-grade="<?= e($lvl) ?>" onclick="setClsGradeFilter('<?= e($lvl) ?>')" class="cls-grade-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer text-white/90 hover:text-white hover:bg-white/15">
                     <?= e($lvl) ?>
@@ -163,26 +160,6 @@ $getClassShortCode = static function (string $name): string {
                 <?php endforeach; ?>
               </div>
             <?php endif; ?>
-
-            <div class="relative w-full sm:w-60">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-indigo-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input
-                id="cls-search"
-                type="text"
-                oninput="filterClsTable()"
-                placeholder="Cari nama kelas, tingkat, TA..."
-                class="w-full pl-8 pr-7 py-1.5 text-xs font-medium text-slate-900 placeholder:text-slate-400 bg-white/95 border border-white/40 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-              >
-              <button
-                id="cls-search-clear"
-                type="button"
-                onclick="clearClsSearch()"
-                aria-label="Hapus pencarian"
-                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
           </div>
 
           <?php if ($role === 'guru'): ?>
@@ -455,7 +432,7 @@ $getClassShortCode = static function (string $name): string {
                   <p class="text-xs text-slate-500 mt-1">
                     <?= $totalClasses === 0
                       ? 'Tambahkan rombongan belajar pertama atau impor dari file Excel untuk memulai.'
-                      : 'Coba ubah kata kunci pencarian atau pilih tingkat kelas lainnya.' ?>
+                      : 'Pilih tingkat kelas lainnya untuk menampilkan data.' ?>
                   </p>
                 </div>
                 <?php if ($totalClasses === 0 && $role === 'guru'): ?>
@@ -482,40 +459,23 @@ const CLS_TOTAL_COUNT = <?= $totalClasses ?>;
 let clsGradeFilter = 'ALL';
 
 function setClsGradeFilter(grade) {
-  clsGradeFilter = grade;
+  clsGradeFilter = (grade !== 'ALL' && clsGradeFilter === grade) ? 'ALL' : grade;
   document.querySelectorAll('.cls-grade-btn').forEach((btn) => {
-    const active = btn.dataset.grade === grade;
+    const active = btn.dataset.grade === clsGradeFilter;
     btn.className = 'cls-grade-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ' +
       (active ? 'bg-white text-indigo-800 shadow-sm' : 'text-white/90 hover:text-white hover:bg-white/15');
   });
   filterClsTable();
 }
 
-function clearClsSearch() {
-  const inp = document.getElementById('cls-search');
-  if (inp) {
-    inp.value = '';
-    inp.focus();
-  }
-  filterClsTable();
-}
-
 function resetClsFilters() {
-  const inp = document.getElementById('cls-search');
-  if (inp) inp.value = '';
   setClsGradeFilter('ALL');
 }
 
 function filterClsTable() {
-  const q = (document.getElementById('cls-search')?.value || '').trim().toLowerCase();
-  const clearBtn = document.getElementById('cls-search-clear');
-  if (clearBtn) clearBtn.classList.toggle('hidden', !q);
-
   let visible = 0;
   document.querySelectorAll('#cls-tbody .cls-row').forEach((tr) => {
-    const grOk = clsGradeFilter === 'ALL' || tr.dataset.grade === clsGradeFilter;
-    const qOk = !q || (tr.dataset.search || '').includes(q);
-    const show = grOk && qOk;
+    const show = clsGradeFilter === 'ALL' || tr.dataset.grade === clsGradeFilter;
     tr.classList.toggle('hidden', !show);
     if (show) visible++;
   });
@@ -526,7 +486,7 @@ function filterClsTable() {
   if (countEl) countEl.textContent = `Menampilkan ${visible} dari ${CLS_TOTAL_COUNT} kelas`;
 
   const resetBtn = document.getElementById('cls-reset-filter-btn');
-  if (resetBtn) resetBtn.classList.toggle('hidden', !q && clsGradeFilter === 'ALL');
+  if (resetBtn) resetBtn.classList.toggle('hidden', clsGradeFilter === 'ALL');
 }
 
 function toggleClsConfirmDeleteAll(show) {

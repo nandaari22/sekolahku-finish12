@@ -8,7 +8,6 @@ import {
   Mail,
   Phone,
   Plus,
-  Search,
   Trash2,
   UserCheck,
   UserMinus,
@@ -108,7 +107,6 @@ export function HomeroomTeachersView({
   onRefresh,
   onSelectClassForStudents,
 }: HomeroomTeachersViewProps) {
-  const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Aktif' | 'Nonaktif'>('ALL');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -134,20 +132,9 @@ export function HomeroomTeachersView({
   );
 
   const filteredTeachers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     const classById = new Map(classes.map((c) => [c.id, c]));
     return homeroomTeachers
-      .filter((t) => {
-        const clsName = classById.get(t.classId)?.name || '';
-        const matchStatus = statusFilter === 'ALL' || t.status === statusFilter;
-        const matchSearch =
-          !q ||
-          t.name.toLowerCase().includes(q) ||
-          t.nip.toLowerCase().includes(q) ||
-          t.subjectSpecialty.toLowerCase().includes(q) ||
-          clsName.toLowerCase().includes(q);
-        return matchStatus && matchSearch;
-      })
+      .filter((t) => statusFilter === 'ALL' || t.status === statusFilter)
       .sort((a, b) => {
         const clsA = classById.get(a.classId);
         const clsB = classById.get(b.classId);
@@ -161,7 +148,7 @@ export function HomeroomTeachersView({
         }
         return a.name.localeCompare(b.name, 'id', { numeric: true, sensitivity: 'base' });
       });
-  }, [homeroomTeachers, classes, searchQuery, statusFilter]);
+  }, [homeroomTeachers, classes, statusFilter]);
 
   const totalCount = homeroomTeachers.length;
   const activeCount = homeroomTeachers.filter((t) => t.status === 'Aktif').length;
@@ -529,49 +516,26 @@ export function HomeroomTeachersView({
               </div>
             </div>
 
-            {/* Bottom: Filter, Search & Function Buttons */}
+            {/* Bottom: Filter & Function Buttons */}
             <div className="pt-3.5 border-t border-white/20 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-1 p-1 bg-white/15 border border-white/20 backdrop-blur-sm rounded-xl w-fit">
-                  {(['ALL', 'Aktif', 'Nonaktif'] as const).map((st) => (
+                  {(['Aktif', 'Nonaktif'] as const).map((st) => (
                     <button
                       key={st}
                       type="button"
-                      onClick={() => setStatusFilter(st)}
+                      onClick={() => setStatusFilter((prev) => (prev === st ? 'ALL' : st))}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                         statusFilter === st
                           ? 'bg-white text-teal-800 shadow-sm'
                           : 'text-white/90 hover:text-white hover:bg-white/15'
                       }`}
                     >
-                      {st === 'ALL'
-                        ? `Semua (${homeroomTeachers.length})`
-                        : st === 'Aktif'
-                          ? `Aktif (${activeCount})`
-                          : `Nonaktif (${totalCount - activeCount})`}
+                      {st === 'Aktif'
+                        ? `Aktif (${activeCount})`
+                        : `Nonaktif (${totalCount - activeCount})`}
                     </button>
                   ))}
-                </div>
-
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-teal-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nama, NIP, mapel, atau kelas..."
-                    className="w-full pl-8 pr-7 py-1.5 text-xs font-medium text-slate-900 placeholder:text-slate-400 bg-white/95 border border-white/40 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Hapus pencarian"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -942,13 +906,10 @@ export function HomeroomTeachersView({
               Menampilkan {filteredTeachers.length} dari {totalCount} data
             </span>
           </div>
-          {(searchQuery || statusFilter !== 'ALL') && (
+          {statusFilter !== 'ALL' && (
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setStatusFilter('ALL');
-              }}
+              onClick={() => setStatusFilter('ALL')}
               className="text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer whitespace-nowrap"
             >
               Reset Filter
@@ -1090,7 +1051,7 @@ export function HomeroomTeachersView({
                         <p className="text-xs text-slate-500 mt-1">
                           {totalCount === 0
                             ? 'Tambahkan wali kelas pertama atau impor dari file Excel untuk mulai mengelola kelas binaan.'
-                            : 'Coba ubah kata kunci pencarian atau filter status untuk melihat data lainnya.'}
+                            : 'Pilih filter status lainnya untuk melihat data wali kelas.'}
                         </p>
                       </div>
                       {totalCount === 0 && role === 'guru' ? (
@@ -1103,13 +1064,10 @@ export function HomeroomTeachersView({
                           Tambah Wali Kelas Pertama
                         </button>
                       ) : (
-                        (searchQuery || statusFilter !== 'ALL') && (
+                        statusFilter !== 'ALL' && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setSearchQuery('');
-                              setStatusFilter('ALL');
-                            }}
+                            onClick={() => setStatusFilter('ALL')}
                             className="px-4 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 rounded-xl cursor-pointer whitespace-nowrap"
                           >
                             Tampilkan Semua Data
